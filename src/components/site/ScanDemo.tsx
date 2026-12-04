@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Reveal, useInView } from "@/components/site/Reveal";
 import { PassportScreen, PhoneShell } from "@/components/site/PhonePassport";
-import premiumBottle from "@/assets/Premium Tunisian Olive Oil Bottle.png";
+import premiumBottle from "@/assets/premium-bottle.webp";
 
 type Phase = "idle" | "scanning" | "verifying" | "done";
 type Scenario = "real" | "fake";

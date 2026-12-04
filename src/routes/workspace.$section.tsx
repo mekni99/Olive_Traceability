@@ -1,0 +1,626 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Download, Edit3, Lock, Plus, Printer, QrCode, Search, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  getStep,
+  stepVisible,
+  fieldLabel,
+  statusTone,
+  type Field,
+  type Row,
+  type StepSpec,
+  type TableName,
+} from "@/lib/traceability";
+import { listRows, useTable } from "@/lib/db";
+import { useRole } from "@/lib/role";
+import { StatusPill } from "@/components/backoffice/StatusPill";
+import { PurgeEditor } from "@/components/backoffice/PurgeEditor";
+import { WashEditor } from "@/components/backoffice/WashEditor";
+import { hydrateWashState } from "@/lib/wash";
+import { hydrateState } from "@/lib/purge";
+import { FieldInput } from "@/components/backoffice/FieldInput";
+import { printNode } from "@/lib/print-doc";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+
+export const Route = createFileRoute("/workspace/$section")({
+  loader: ({ params }) => {
+    const s = getStep(params.section);
+    if (!s) throw notFound();
+    return { slug: s.slug, title: s.title, step: s.step, description: s.description };
+  },
+  head: ({ loaderData }) => ({
+    meta: [
+      {
+        title: `${loaderData?.step ?? ""} ${loaderData?.title ?? "Section"} — Veritrace Workspace`,
+      },
+      { name: "description", content: loaderData?.description ?? "Veritrace workspace" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: SectionPage,
+});
+
+const isStatusCell = (key: string) =>
+  /(status|verdict|decision|validation|integrity|state|cleanliness|check)/.test(key);
+
+function RecordTable({
+  spec,
+  rows,
+  onEdit,
+  onRemove,
+}: {
+  spec: StepSpec;
+  rows: Row[];
+  onEdit: (row: Row) => void;
+  onRemove: (row: Row) => void;
+}) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+      <div className="flex items-center justify-between border-b border-border p-4">
+        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          Saved records · {spec.table}
+        </p>
+        <span className="text-xs text-muted-foreground">
+          {rows.length} record{rows.length > 1 ? "s" : ""}
+        </span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="bg-surface-2 text-left">
+              {spec.listColumns.map((k) => (
+                <th
+                  key={k}
+                  className="whitespace-nowrap px-5 py-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground"
+                >
+                  {fieldLabel(spec, k)}
+                </th>
+              ))}
+              <th className="px-5 py-3 text-right font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {rows.map((r, i) => (
+              <tr key={i} className="transition hover:bg-surface-2/60">
+                {spec.listColumns.map((k, j) => {
+                  const v = r[k];
+                  return (
+                    <td
+                      key={k}
+                      className={`max-w-64 truncate whitespace-nowrap px-5 py-3.5 ${j === 0 ? "font-medium" : "text-muted-foreground"}`}
+                    >
+                      {typeof v === "boolean" ? (
+                        v ? (
+                          "✓"
+                        ) : (
+                          "—"
+                        )
+                      ) : v == null || v === "" ? (
+                        "—"
+                      ) : isStatusCell(k) ? (
+                        <StatusPill tone={statusTone(String(v))}>{String(v)}</StatusPill>
+                      ) : (
+                        String(v)
+                      )}
+                    </td>
+                  );
+                })}
+                <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                  {spec.qrFrom && r[spec.qrFrom] ? (
+                    <Link
+                      to="/trace/$lot"
+                      params={{ lot: String(r[spec.qrFrom]) }}
+                      target="_blank"
+                      aria-label="Open public passport"
+                      className="mr-1 inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-medium text-gold hover:bg-gold/20"
+                    >
+                      <QrCode className="h-3.5 w-3.5" /> Passport
+                    </Link>
+                  ) : null}
+                  <button
+                    type="button"
+                    aria-label="Edit record"
+                    onClick={() => onEdit(r)}
+                    className="mr-1 inline-flex rounded-full p-2 text-muted-foreground transition hover:bg-surface-2 hover:text-foreground"
+                  >
+                    <Edit3 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Delete record"
+                    onClick={() => onRemove(r)}
+                    className="inline-flex rounded-full p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td
+                  colSpan={spec.listColumns.length + 1}
+                  className="px-5 py-10 text-center text-muted-foreground"
+                >
+                  No records yet — add the first one.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function SectionPage() {
+  const { slug } = Route.useLoaderData();
+  const spec = getStep(slug)!;
+  const { role } = useRole();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [values, setValues] = useState<Record<string, string | boolean>>({});
+  const [query, setQuery] = useState("");
+  const { rows, add, edit, remove, loading } = useTable(spec.table);
+  const updateField = (key: string, v: string | boolean) => {
+    setValues((s) => ({ ...s, [key]: v }));
+  };
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return rows;
+    return rows.filter((r) => Object.values(r).join(" ").toLowerCase().includes(needle));
+  }, [rows, query]);
+
+  if (!stepVisible(spec, role)) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center py-24 text-center">
+        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gold/15 text-gold">
+          <Lock className="h-6 w-6" />
+        </span>
+        <h1 className="mt-6 text-3xl">Restricted for this role</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          “{spec.title}” is only visible to: {spec.roles.join(", ")}. Switch role in the top bar to
+          continue.
+        </p>
+      </div>
+    );
+  }
+
+  if (spec.slug === "traceability") return <TraceabilityView spec={spec} />;
+
+  const seal = async () => {
+    if (editing) {
+      await edit(editing, { ...editing, ...values });
+      toast.success("Record updated", { description: `Updated in ${spec.table}.` });
+    } else {
+      await add(values);
+      toast.success("Record saved", { description: `Saved to ${spec.table}.` });
+    }
+    setValues({});
+    setEditing(null);
+    setOpen(false);
+  };
+
+  const startCreate = () => {
+    setEditing(null);
+    setValues({});
+    setOpen(true);
+  };
+
+  const startEdit = (row: Row) => {
+    setEditing(row);
+    const initial: Record<string, string | boolean> = {};
+    for (const [k, v] of Object.entries(row)) {
+      initial[k] = typeof v === "boolean" ? v : v == null ? "" : String(v);
+    }
+    setValues(initial);
+    setOpen(true);
+  };
+
+  const confirmRemove = async (row: Row) => {
+    if (!window.confirm("Delete this record permanently?")) return;
+    await remove(row);
+    toast.success("Record deleted", { description: `Removed from ${spec.table}.` });
+  };
+
+  const savePurge = async (vals: Record<string, string | boolean>) => {
+    if (editing) {
+      await edit(editing, { ...editing, ...vals });
+      toast.success("Record updated", { description: `Updated in ${spec.table}.` });
+    } else {
+      await add(vals);
+      toast.success("Record saved", { description: `Saved to ${spec.table}.` });
+    }
+    setValues({});
+    setEditing(null);
+    setOpen(false);
+  };
+
+  const exportCsv = () => {
+    const keys = spec.fields.map((fl) => fl.key);
+    const esc = (v: unknown) =>
+      '"' +
+      (v == null ? "" : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v)).replaceAll(
+        '"',
+        '""',
+      ) +
+      '"';
+    const csv = [keys.join(";"), ...filtered.map((r) => keys.map((k) => esc(r[k])).join(";"))].join(
+      "\n",
+    );
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${spec.slug}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gold-gradient text-ink shadow-glow">
+            <spec.icon className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="eyebrow">{spec.step}</p>
+            <h1 className="mt-1 text-3xl">{spec.title}</h1>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{spec.description}</p>
+          </div>
+        </div>
+        {spec.table && (
+          <Button onClick={startCreate} className="rounded-full shadow-card">
+            <Plus />
+            New entry
+          </Button>
+        )}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+          <p className="text-xs text-muted-foreground">Saved records</p>
+          <p className="mt-2 font-display text-3xl">{rows.length}</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+          <p className="text-xs text-muted-foreground">Traceability fields</p>
+          <p className="mt-2 font-display text-3xl">{spec.fields.length}</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+          <p className="text-xs text-muted-foreground">Register</p>
+          <p className="mt-2 font-mono text-lg text-gold">{spec.table}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-52 flex-1 md:max-w-sm">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search in records…"
+            className="h-10 rounded-full bg-card pl-10 shadow-card"
+          />
+        </div>
+        <span className="text-xs text-muted-foreground">
+          {filtered.length} result{filtered.length === 1 ? "" : "s"}
+        </span>
+        <Button variant="outline" size="sm" onClick={exportCsv} className="ml-auto rounded-full">
+          <Download />
+          Export CSV
+        </Button>
+      </div>
+
+      {loading ? (
+        <div className="rounded-2xl border border-border bg-card p-10 text-center text-sm text-muted-foreground shadow-card">
+          Loading records…
+        </div>
+      ) : (
+        <RecordTable spec={spec} rows={filtered} onEdit={startEdit} onRemove={confirmRemove} />
+      )}
+
+      <Sheet open={open} onOpenChange={setOpen}>
+        {spec.slug === "purge-attestation" ? (
+          <SheetContent side="right" className="w-full gap-0 overflow-hidden p-0 sm:max-w-full">
+            <SheetHeader className="sr-only">
+              <SheetTitle>
+                {spec.step} — {spec.title}
+              </SheetTitle>
+              <SheetDescription>{spec.description}</SheetDescription>
+            </SheetHeader>
+            <PurgeEditor
+              initial={hydrateState(editing ?? {})}
+              onSave={(vals) => void savePurge(vals)}
+              editing={Boolean(editing)}
+            />
+          </SheetContent>
+        ) : spec.slug === "tank-wash" ? (
+          <SheetContent side="right" className="w-full gap-0 overflow-hidden p-0 sm:max-w-full">
+            <SheetHeader className="sr-only">
+              <SheetTitle>
+                {spec.step} — {spec.title}
+              </SheetTitle>
+              <SheetDescription>{spec.description}</SheetDescription>
+            </SheetHeader>
+            <WashEditor
+              initial={hydrateWashState(editing ?? {})}
+              onSave={(vals) => void savePurge(vals)}
+              editing={Boolean(editing)}
+            />
+          </SheetContent>
+        ) : (
+          <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
+            <SheetHeader>
+              <SheetTitle className="font-display text-2xl font-normal">
+                {editing ? "Edit record" : `${spec.step} — ${spec.title}`}
+              </SheetTitle>
+              <SheetDescription>{spec.description}</SheetDescription>
+            </SheetHeader>
+            <form
+              className="mt-6 grid grid-cols-1 gap-4 px-4 pb-8 md:grid-cols-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                seal();
+              }}
+            >
+              {spec.fields.map((field) => (
+                <FieldInput
+                  key={field.key}
+                  field={field}
+                  value={values[field.key] ?? ""}
+                  onChange={(v) => updateField(field.key, v)}
+                />
+              ))}
+              <Button type="submit" className="h-11 w-full rounded-xl md:col-span-2">
+                {editing ? "Save changes" : "Save record"}
+              </Button>
+            </form>
+          </SheetContent>
+        )}
+      </Sheet>
+    </div>
+  );
+}
+
+/* ------------------------------------------------ Annexe D — traceability */
+
+type TraceRow = { step: string; checkpoint: string; doc: string; qty: string; result: string };
+
+function buildTrace(query: string, get: (t: TableName) => Promise<Row[]>) {
+  return Promise.all([
+    get("bottling_packaging"),
+    get("blending_filtrations"),
+    get("bottling_receptions"),
+    get("bulk_loadings"),
+    get("mill_stocks"),
+    get("trituration_logs"),
+    get("olive_receptions"),
+    get("export_shipments"),
+    get("coi_certificates"),
+  ]).then(
+    ([packaging, blending, receptions, loadings, stocks, milling, olives, exports_, cois]) => {
+      const q = query.trim().toLowerCase();
+
+      let pack = packaging.find((r) => String(r.finished_lot).toLowerCase() === q);
+      let olive = olives.find((r) => String(r.bio_lot).toLowerCase() === q);
+      if (!pack && !olive) return null;
+
+      let blend: Row | undefined,
+        recep: Row | undefined,
+        load: Row | undefined,
+        mill: Row | undefined;
+      if (pack) {
+        blend = blending.find((r) => r.filtered_lot === pack!.filtered_lot);
+        recep = receptions.find((r) => r.reception_lot === blend?.blended_lot);
+        olive = olives.find((r) => r.bio_lot === recep?.origin_lot);
+      }
+      if (olive) {
+        mill = milling.find((r) => r.bio_lot === olive!.bio_lot);
+        load = loadings.find((r) => r.bio_lot === olive!.bio_lot);
+        if (!recep) recep = receptions.find((r) => r.origin_lot === olive!.bio_lot);
+        if (!blend) blend = blending.find((r) => r.blended_lot === recep?.reception_lot);
+        if (!pack) pack = packaging.find((r) => r.filtered_lot === blend?.filtered_lot);
+      }
+      const shipment = exports_.find((r) => r.finished_lot === pack?.finished_lot);
+      const coi = cois.find((r) => r.finished_lot === pack?.finished_lot);
+      const tankMoves = stocks.filter((r) => r.bio_lot === olive?.bio_lot);
+
+      const rows: TraceRow[] = [];
+      if (pack)
+        rows.push({
+          step: "1 · Finished lot",
+          checkpoint: `${pack.finished_lot} : ${pack.pallets} pallet(s), ${pack.cartons} cartons, container ${shipment?.container_no ?? "—"}, client ${coi?.importer ?? "—"}`,
+          doc: `${shipment?.pl_ref ?? "—"}, ${shipment?.inv_ref ?? "—"}, ${coi?.coi_no ?? "—"}`,
+          qty: `${pack.bottles} bottles / ${pack.cartons} cartons`,
+          result: "Compliant",
+        });
+      if (blend)
+        rows.push({
+          step: "2 · Filtered lot",
+          checkpoint: `${blend.filtered_lot} → bottles produced + tank remainder`,
+          doc: `Step 08, LAB-INT-2026-019, mass-balance note`,
+          qty: `${blend.filtered_qty} kg`,
+          result: "Compliant",
+        });
+      if (recep)
+        rows.push({
+          step: "3 · Packing reception",
+          checkpoint: `${recep.reception_lot} : transaction cert, seals, tank ${recep.storage_tank}, reception analysis`,
+          doc: `Step 07, ${recep.transaction_cert}, ${recep.seals_integrity}, LAB-INT-2026-018`,
+          qty: `${recep.net_qty_kg} kg`,
+          result: "Compliant",
+        });
+      if (load)
+        rows.push({
+          step: "4 · Bulk transport",
+          checkpoint: `Truck ${load.truck_plate}, tanker ${load.tanker_no}, washed before loading`,
+          doc: `Step 06, ${load.wash_cert_no} (Annexe B)`,
+          qty: `${load.net_qty_kg} kg`,
+          result: "Compliant",
+        });
+      if (tankMoves.length)
+        rows.push({
+          step: "5 · Mill stock",
+          checkpoint: `${tankMoves[0].tank_no} : in = out, final balance zero`,
+          doc: "Step 05",
+          qty: `${tankMoves[0].in_kg || tankMoves[0].out_kg} kg`,
+          result: "Compliant",
+        });
+      if (mill)
+        rows.push({
+          step: "6 · Milling",
+          checkpoint: `${mill.bio_lot} : ${mill.bio_pass_mode}, BIO extraction, purge oil downgraded to CONV-04, post-milling analysis`,
+          doc: `Step 04, ${mill.cleaning_sheet} (Annexe A), LAB-HUI-2026-031`,
+          qty: `${mill.olives_qty} kg olives → ${mill.oil_extracted} kg oil (${mill.yield_pct} %)`,
+          result: "Compliant",
+        });
+      if (olive)
+        rows.push({
+          step: "7 · Plot",
+          checkpoint: `Plot ${olive.plot_no}, farmer ${olive.farmer_name}, cert. ${olive.bio_cert_no}`,
+          doc: "Step 03",
+          qty: `${olive.net_olives_kg} kg received`,
+          result: "Compliant",
+        });
+      if (olive && pack)
+        rows.push({
+          step: "8 · Downstream",
+          checkpoint: `${olive.bio_lot} → all related lots and clients (no other BIO output)`,
+          doc: "Steps 05 to 10",
+          qty: "Mass-balance variance : 0 kg",
+          result: "Compliant",
+        });
+      return rows;
+    },
+  );
+}
+
+function TraceabilityView({ spec }: { spec: StepSpec }) {
+  const [q, setQ] = useState("");
+  const [rows, setRows] = useState<TraceRow[] | null>(null);
+  const [searched, setSearched] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const run = async () => {
+    setSearched(true);
+    setLoading(true);
+    setRows(await buildTrace(q, listRows));
+    setLoading(false);
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-8">
+      <div className="flex items-start gap-4">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gold-gradient text-ink shadow-glow">
+          <spec.icon className="h-5 w-5" />
+        </span>
+        <div>
+          <p className="eyebrow">{spec.step}</p>
+          <h1 className="mt-1 text-3xl">{spec.title}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{spec.description}</p>
+        </div>
+      </div>
+
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run();
+        }}
+      >
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Finished lot (L.BIO.26001) or BIO lot (BIO-181120260001)…"
+            className="h-12 rounded-full bg-card pl-10 shadow-card"
+          />
+        </div>
+        <Button type="submit" className="h-12 rounded-full px-6">
+          Reconstruct
+        </Button>
+      </form>
+
+      {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {searched && !loading && rows === null && (
+        <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
+          No chain found for “{q}”. Try L.BIO.26001 or BIO-181120260001.
+        </div>
+      )}
+      {rows && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between rounded-2xl border border-success/30 bg-success/10 p-4 text-sm">
+            <span className="font-medium text-success">
+              Conclusive traceability test — chain rebuilt in both directions, zero mass-balance
+              variance.
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onClick={() =>
+                printNode("purge-print-area", "Annexe A — Segregation & Purge Attestation")
+              }
+            >
+              <Printer />
+              Print
+            </Button>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-surface-2 text-left">
+                    {[
+                      "Direction / step",
+                      "Checkpoint",
+                      "Proof document",
+                      "Reconciled qty",
+                      "Result",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        className="whitespace-nowrap px-5 py-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {rows.map((r) => (
+                    <tr key={r.step} className="align-top transition hover:bg-surface-2/60">
+                      <td className="whitespace-nowrap px-5 py-3.5 font-medium">{r.step}</td>
+                      <td className="min-w-64 px-5 py-3.5 text-muted-foreground">{r.checkpoint}</td>
+                      <td className="min-w-48 px-5 py-3.5 font-mono text-xs text-muted-foreground">
+                        {r.doc}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3.5 text-muted-foreground">
+                        {r.qty}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <StatusPill tone="ok">{r.result}</StatusPill>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

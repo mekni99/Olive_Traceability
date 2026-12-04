@@ -14,6 +14,10 @@ import { Route as PassportRouteImport } from './routes/passport'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as WorkspaceRouteImport } from './routes/workspace'
+import { Route as TraceLotRouteImport } from './routes/trace.$lot'
+import { Route as WorkspaceIndexRouteImport } from './routes/workspace.index'
+import { Route as WorkspaceSectionRouteImport } from './routes/workspace.$section'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +44,26 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkspaceRoute = WorkspaceRouteImport.update({
+  id: '/workspace',
+  path: '/workspace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TraceLotRoute = TraceLotRouteImport.update({
+  id: '/trace/$lot',
+  path: '/trace/$lot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkspaceIndexRoute = WorkspaceIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
+const WorkspaceSectionRoute = WorkspaceSectionRouteImport.update({
+  id: '/$section',
+  path: '/$section',
+  getParentRoute: () => WorkspaceRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +71,10 @@ export interface FileRoutesByFullPath {
   '/products': typeof ProductsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
+  '/workspace': typeof WorkspaceRouteWithChildren
+  '/trace/$lot': typeof TraceLotRoute
+  '/workspace/$section': typeof WorkspaceSectionRoute
+  '/workspace/': typeof WorkspaceIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +82,9 @@ export interface FileRoutesByTo {
   '/products': typeof ProductsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
+  '/trace/$lot': typeof TraceLotRoute
+  '/workspace/$section': typeof WorkspaceSectionRoute
+  '/workspace': typeof WorkspaceIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +93,44 @@ export interface FileRoutesById {
   '/products': typeof ProductsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
+  '/workspace': typeof WorkspaceRouteWithChildren
+  '/trace/$lot': typeof TraceLotRoute
+  '/workspace/$section': typeof WorkspaceSectionRoute
+  '/workspace/': typeof WorkspaceIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/passport' | '/products' | '/signin' | '/signup'
+  fullPaths:
+    | '/'
+    | '/passport'
+    | '/products'
+    | '/signin'
+    | '/signup'
+    | '/workspace'
+    | '/trace/$lot'
+    | '/workspace/$section'
+    | '/workspace/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/passport' | '/products' | '/signin' | '/signup'
-  id: '__root__' | '/' | '/passport' | '/products' | '/signin' | '/signup'
+  to:
+    | '/'
+    | '/passport'
+    | '/products'
+    | '/signin'
+    | '/signup'
+    | '/trace/$lot'
+    | '/workspace/$section'
+    | '/workspace'
+  id:
+    | '__root__'
+    | '/'
+    | '/passport'
+    | '/products'
+    | '/signin'
+    | '/signup'
+    | '/workspace'
+    | '/trace/$lot'
+    | '/workspace/$section'
+    | '/workspace/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +139,8 @@ export interface RootRouteChildren {
   ProductsRoute: typeof ProductsRoute
   SigninRoute: typeof SigninRoute
   SignupRoute: typeof SignupRoute
+  WorkspaceRoute: typeof WorkspaceRouteWithChildren
+  TraceLotRoute: typeof TraceLotRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,8 +180,50 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/workspace': {
+      id: '/workspace'
+      path: '/workspace'
+      fullPath: '/workspace'
+      preLoaderRoute: typeof WorkspaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trace/$lot': {
+      id: '/trace/$lot'
+      path: '/trace/$lot'
+      fullPath: '/trace/$lot'
+      preLoaderRoute: typeof TraceLotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workspace/': {
+      id: '/workspace/'
+      path: '/'
+      fullPath: '/workspace/'
+      preLoaderRoute: typeof WorkspaceIndexRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
+    '/workspace/$section': {
+      id: '/workspace/$section'
+      path: '/$section'
+      fullPath: '/workspace/$section'
+      preLoaderRoute: typeof WorkspaceSectionRouteImport
+      parentRoute: typeof WorkspaceRoute
+    }
   }
 }
+
+interface WorkspaceRouteChildren {
+  WorkspaceSectionRoute: typeof WorkspaceSectionRoute
+  WorkspaceIndexRoute: typeof WorkspaceIndexRoute
+}
+
+const WorkspaceRouteChildren: WorkspaceRouteChildren = {
+  WorkspaceSectionRoute: WorkspaceSectionRoute,
+  WorkspaceIndexRoute: WorkspaceIndexRoute,
+}
+
+const WorkspaceRouteWithChildren = WorkspaceRoute._addFileChildren(
+  WorkspaceRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -125,6 +231,8 @@ const rootRouteChildren: RootRouteChildren = {
   ProductsRoute: ProductsRoute,
   SigninRoute: SigninRoute,
   SignupRoute: SignupRoute,
+  WorkspaceRoute: WorkspaceRouteWithChildren,
+  TraceLotRoute: TraceLotRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

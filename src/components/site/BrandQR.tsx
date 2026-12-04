@@ -27,9 +27,16 @@ export function BrandQR({
           level="H"
           bgColor="transparent"
           fgColor="currentColor"
-          imageSettings={{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231d1a14'/%3E%3Cpath d='M20 9c6 4 8 10 4 17-2 3-5 5-8 5 1-6 1-12 4-22z' fill='%23d9b54a'/%3E%3C/svg%3E", height: 38, width: 38, excavate: true }}
+          imageSettings={{
+            src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231d1a14'/%3E%3Cpath d='M20 9c6 4 8 10 4 17-2 3-5 5-8 5 1-6 1-12 4-22z' fill='%23d9b54a'/%3E%3C/svg%3E",
+            height: 38,
+            width: 38,
+            excavate: true,
+          }}
         />
-        {scan && <div className="animate-scan absolute inset-x-0 top-0 h-0.5 bg-gold-gradient shadow-glow" />}
+        {scan && (
+          <div className="animate-scan absolute inset-x-0 top-0 h-0.5 bg-gold-gradient shadow-glow" />
+        )}
       </div>
       <div className="mt-4 flex items-center justify-center gap-2 border-t border-ink/15 pt-3 text-xs font-semibold">
         <ShieldCheck className="h-4 w-4" />

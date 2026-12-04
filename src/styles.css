@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap");
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -41,6 +42,23 @@
   --color-surface-2: var(--surface-2);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  /* Passport (passeport numérique d'origine) palette */
+  --color-olive-50: #f2f7f4;
+  --color-olive-100: #e8f0eb;
+  --color-olive-700: #254f39;
+  --color-olive-800: #1b3a2a;
+  --color-olive-900: #132a1e;
+  --color-olive-950: #0c1c14;
+  --color-gold-100: #f5efe0;
+  --color-gold-200: #e8d9b5;
+  --color-gold-400: #c9a860;
+  --color-gold-500: #b08d44;
+  --color-gold-600: #9e7c38;
+  --color-gold-700: #8a6b2f;
+  --color-ivory: #faf8f3;
+  --color-verified: #157347;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-institutional: "Inter", system-ui, sans-serif;
 }
 
 :root {
@@ -73,22 +91,37 @@
   --success: oklch(0.52 0.13 150);
   --warning: oklch(0.58 0.14 60);
   --gradient-gold: linear-gradient(135deg, oklch(0.8 0.13 88), oklch(0.6 0.13 72));
+  --gradient-olive: linear-gradient(165deg, oklch(0.33 0.055 128), oklch(0.2 0.028 135));
   --gradient-fade: linear-gradient(180deg, transparent, var(--background));
   --shadow-glow: 0 30px 70px -30px oklch(0.6 0.13 75 / 40%);
   --shadow-card: 0 1px 2px oklch(0.24 0.025 85 / 5%), 0 18px 40px -24px oklch(0.24 0.025 85 / 22%);
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
-  html { scroll-behavior: smooth; color-scheme: light; }
-  ::selection { background: oklch(0.8 0.13 88 / 45%); color: var(--ink); }
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+  ::selection {
+    background: oklch(0.8 0.13 88 / 45%);
+    color: var(--ink);
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
 }
 
 @utility text-gold-gradient {
@@ -97,9 +130,18 @@
   background-clip: text;
   color: transparent;
 }
-@utility bg-gold-gradient { background: var(--gradient-gold); }
-@utility shadow-glow { box-shadow: var(--shadow-glow); }
-@utility shadow-card { box-shadow: var(--shadow-card); }
+@utility bg-gold-gradient {
+  background: var(--gradient-gold);
+}
+@utility bg-gradient-olive {
+  background: var(--gradient-olive);
+}
+@utility shadow-glow {
+  box-shadow: var(--shadow-glow);
+}
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
+}
 @utility eyebrow {
   font-family: var(--font-mono);
   font-size: 0.7rem;
@@ -131,12 +173,47 @@
   background-size: 64px 64px;
 }
 
-@keyframes scan { 0%, 100% { top: 4%; } 50% { top: 94%; } }
-@keyframes floaty { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(-1deg); } }
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
-@utility animate-bob { animation: bob 7s ease-in-out infinite; }
-@utility animate-marquee { animation: marquee 40s linear infinite; }
+@keyframes scan {
+  0%,
+  100% {
+    top: 4%;
+  }
+  50% {
+    top: 94%;
+  }
+}
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(-1deg);
+  }
+}
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+@utility animate-bob {
+  animation: bob 7s ease-in-out infinite;
+}
+@utility animate-marquee {
+  animation: marquee 40s linear infinite;
+}
 @utility mask-fade-x {
   mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
@@ -144,26 +221,461 @@
 .reveal {
   opacity: 0;
   transform: translateY(28px);
-  transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition:
+    opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
   transition-delay: var(--d, 0ms);
 }
-.reveal[data-in="true"] { opacity: 1; transform: none; }
-.grow-x { transform: scaleX(0); transform-origin: left; transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s; }
-[data-in="true"] .grow-x { transform: scaleX(1); }
+.reveal[data-in="true"] {
+  opacity: 1;
+  transform: none;
+}
+.grow-x {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
+}
+[data-in="true"] .grow-x {
+  transform: scaleX(1);
+}
 .ribbon-draw {
   clip-path: inset(-10% -10% -10% 68%);
   transition: clip-path 2.4s cubic-bezier(0.65, 0, 0.25, 1) 0.2s;
 }
-[data-in="true"] .ribbon-draw { clip-path: inset(-10% -10% -10% -10%); }
-.node-in { opacity: 0; transform: translateY(8px); transition: opacity 0.8s ease, transform 0.8s ease; }
-[data-in="true"] .node-in { opacity: 1; transform: none; }
-@keyframes pulse-ring { 0% { transform: scale(0.55); opacity: 0.9; } 80%, 100% { transform: scale(1.5); opacity: 0; } }
-@utility animate-pulse-ring { animation: pulse-ring 2.6s ease-out infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal, .grow-x, .ribbon-draw, .node-in { opacity: 1; transform: none; transition: none; clip-path: none; }
-  .animate-marquee, .animate-scan, .animate-floaty, .animate-bob, .animate-pulse-ring { animation: none; }
+[data-in="true"] .ribbon-draw {
+  clip-path: inset(-10% -10% -10% -10%);
+}
+.node-in {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.8s ease,
+    transform 0.8s ease;
+}
+[data-in="true"] .node-in {
+  opacity: 1;
+  transform: none;
+}
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.9;
+  }
+  80%,
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@utility animate-pulse-ring {
+  animation: pulse-ring 2.6s ease-out infinite;
 }
 
-@utility animate-scan { animation: scan 3.2s ease-in-out infinite; }
-@utility animate-floaty { animation: floaty 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .grow-x,
+  .ribbon-draw,
+  .node-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    clip-path: none;
+  }
+  .animate-marquee,
+  .animate-scan,
+  .animate-floaty,
+  .animate-bob,
+  .animate-pulse-ring {
+    animation: none;
+  }
+}
+
+@utility animate-scan {
+  animation: scan 3.2s ease-in-out infinite;
+}
+@utility animate-floaty {
+  animation: floaty 6s ease-in-out infinite;
+}
+
+/* Print only the live Annexe A document — hide the app chrome around it */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #purge-print-area,
+  #purge-print-area * {
+    visibility: visible;
+  }
+  #purge-print-area {
+    position: absolute;
+    inset: 0 0 auto 0;
+    width: 100%;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+/* Live-highlight pulse on the document value matching the field being edited */
+@keyframes doc-flash-pulse {
+  0% {
+    background-color: color-mix(in srgb, var(--gold) 55%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.doc-flash {
+  animation: doc-flash-pulse 1.4s ease-out;
+  border-radius: 3px;
+  padding-inline: 1px;
+}
+
+/* Annexe A studio — fonts, dot-grid canvas, live highlight keyframes */
+.dot-grid-bg {
+  background-color: #e2e8f0;
+  background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
+  background-size: 18px 18px;
+}
+
+@keyframes flashBio {
+  0% {
+    background-color: rgba(22, 163, 74, 0.26);
+    box-shadow: 0 0 0 3px rgba(20, 83, 45, 0.18);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 rgba(20, 83, 45, 0);
+  }
+}
+@keyframes flashPurge {
+  0% {
+    background-color: rgba(217, 119, 6, 0.28);
+    box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.18);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 rgba(180, 83, 9, 0);
+  }
+}
+.flash-bio {
+  animation: flashBio 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 3px;
+}
+.flash-purge {
+  animation: flashPurge 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 3px;
+}
+
+/* =====================================================================
+   PASSPORT NUMÉRIQUE D'ORIGINE — /trace/$lot
+   ===================================================================== */
+.passport-page {
+  font-family: "Inter", system-ui, sans-serif;
+  scroll-behavior: smooth;
+}
+.passport-page ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.passport-page ::-webkit-scrollbar-track {
+  background: #faf8f3;
+}
+.passport-page ::-webkit-scrollbar-thumb {
+  background: #c7cfc9;
+  border-radius: 9999px;
+}
+.passport-page ::-webkit-scrollbar-thumb:hover {
+  background: #94a69a;
+}
+
+.passport-card {
+  position: relative;
+  background: linear-gradient(155deg, #fbf9f2 0%, #f7f3e8 52%, #f3eee1 100%);
+  border: 1px solid rgba(176, 141, 68, 0.55);
+  box-shadow:
+    0 24px 48px -18px rgba(19, 42, 30, 0.16),
+    0 8px 18px -8px rgba(19, 42, 30, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+  transition:
+    background 0.45s ease,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+.security-thread {
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 22px;
+  width: 14px;
+  z-index: 15;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+.security-thread-line {
+  position: absolute;
+  inset: 0 auto 0 6px;
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    rgba(176, 141, 68, 0.18),
+    rgba(19, 42, 30, 0.22),
+    rgba(176, 141, 68, 0.18)
+  );
+}
+.thread-window {
+  position: relative;
+  width: 12px;
+  height: 54px;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    #d9c38e 0%,
+    #b08d44 26%,
+    #ede0bc 50%,
+    #9e7c38 74%,
+    #d9c38e 100%
+  );
+  border: 0.5px solid rgba(19, 42, 30, 0.35);
+  box-shadow:
+    inset 0 0 3px rgba(255, 255, 255, 0.7),
+    0 1px 2px rgba(19, 42, 30, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition:
+    background 0.45s ease,
+    box-shadow 0.45s ease,
+    border-color 0.45s ease;
+}
+.thread-window span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 6px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(19, 42, 30, 0.88);
+  line-height: 1;
+  user-select: none;
+}
+
+.embossed-gold-seal {
+  background: radial-gradient(
+    circle at 32% 28%,
+    #f4e6c1 0%,
+    #cfaf69 38%,
+    #a68238 78%,
+    #8a6b2f 100%
+  );
+  box-shadow:
+    0 4px 12px rgba(19, 42, 30, 0.16),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.75),
+    inset 0 -2px 4px rgba(85, 62, 18, 0.45);
+}
+
+.passport-card.mode-uv {
+  background: linear-gradient(155deg, #070c1f 0%, #0a132d 52%, #050918 100%) !important;
+  border-color: rgba(56, 189, 248, 0.65) !important;
+  box-shadow:
+    0 26px 56px -14px rgba(5, 10, 28, 0.6),
+    0 0 0 1px rgba(56, 189, 248, 0.28),
+    inset 0 0 50px rgba(34, 211, 238, 0.09) !important;
+  color: #e2f1fa !important;
+}
+.passport-card.mode-uv .uv-text-primary {
+  color: #f0f9ff !important;
+}
+.passport-card.mode-uv .uv-text-secondary {
+  color: #93c5fd !important;
+}
+.passport-card.mode-uv .uv-text-gold {
+  color: #34d399 !important;
+}
+.passport-card.mode-uv .uv-surface {
+  background: rgba(11, 20, 44, 0.76) !important;
+  border-color: rgba(56, 189, 248, 0.34) !important;
+}
+.passport-card.mode-uv .uv-divider {
+  border-color: rgba(56, 189, 248, 0.28) !important;
+}
+.passport-card.mode-uv .uv-mrz {
+  background: rgba(3, 7, 18, 0.92) !important;
+  border-color: rgba(56, 189, 248, 0.48) !important;
+  color: #38bdf8 !important;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+}
+.passport-card.mode-uv .thread-window {
+  background: linear-gradient(180deg, #0ea5e9 0%, #22d3ee 50%, #34d399 100%) !important;
+  border-color: #7dd3fc !important;
+  box-shadow:
+    0 0 12px rgba(34, 211, 238, 0.85),
+    inset 0 0 4px rgba(255, 255, 255, 0.9) !important;
+}
+.passport-card.mode-uv .thread-window span {
+  color: #041024 !important;
+}
+.passport-card.mode-uv .svg-daylight-layer {
+  opacity: 0.16;
+}
+.passport-card.mode-uv .svg-uv-layer {
+  opacity: 1;
+  visibility: visible;
+}
+
+.svg-uv-layer {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.45s ease,
+    visibility 0.45s ease;
+}
+
+.callout-overlay {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.35s ease,
+    visibility 0.35s ease;
+}
+.passport-card.mode-layers .callout-overlay {
+  opacity: 1;
+  visibility: visible;
+}
+.passport-card.mode-layers .layer-highlight-border {
+  outline: 1.5px dashed #157347;
+  outline-offset: -10px;
+}
+.passport-card.mode-layers .security-thread {
+  background: rgba(21, 115, 71, 0.1);
+  outline: 1px dashed #157347;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@keyframes scanLine {
+  0% {
+    top: 8%;
+    opacity: 0.3;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 88%;
+    opacity: 0.3;
+  }
+}
+.modal-laser {
+  animation: scanLine 1.9s ease-in-out infinite;
+}
+
+@keyframes subtlePulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.status-dot-pulse {
+  animation: subtlePulse 2.4s ease-in-out infinite;
+}
+
+.passport-page.mobile-preview {
+  background: #132a1e;
+}
+.mobile-frame {
+  width: 390px;
+  max-width: 96vw;
+  height: calc(100vh - 88px);
+  min-height: 670px;
+  margin: 14px auto 18px auto;
+  border-radius: 42px;
+  border: 10px solid #0b1510;
+  background: #faf8f3;
+  box-shadow:
+    0 32px 64px -16px rgba(0, 0, 0, 0.55),
+    0 0 0 1.5px rgba(176, 141, 68, 0.38);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.mobile-frame .mobile-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.passport-page.mobile-preview .mp-stack {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.passport-page.mobile-preview .mp-cols-1 {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.passport-page.mobile-preview .mp-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.passport-page.mobile-preview .mp-pad {
+  padding: 1rem 1rem 1rem 2.75rem !important;
+}
+.passport-page.mobile-preview .mp-section-pad {
+  padding: 1.1rem !important;
+}
+.passport-page.mobile-preview .mp-hide {
+  display: none !important;
+}
+.passport-page.mobile-preview .mp-mrz {
+  font-size: 8.5px !important;
+  letter-spacing: 0.04em !important;
+}
+.passport-page.mobile-preview .mp-timeline-scroll {
+  display: flex !important;
+  overflow-x: auto !important;
+  gap: 0.5rem !important;
+  padding-bottom: 0.4rem !important;
+}
+.passport-page.mobile-preview .mp-timeline-scroll > button {
+  min-width: 160px !important;
+  flex-shrink: 0 !important;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+  .passport-page {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .mobile-frame {
+    width: 100% !important;
+    height: auto !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
+  .passport-card {
+    box-shadow: none !important;
+    border: 1.5px solid #b08d44 !important;
+  }
+  .avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

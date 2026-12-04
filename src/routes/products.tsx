@@ -3,13 +3,17 @@ import { useState } from "react";
 import { ArrowRight, Search, ShieldCheck } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { SiteNav, SiteFooter } from "@/components/site/SiteNav";
-import premiumBottle from "@/assets/Premium Tunisian Olive Oil Bottle.png";
+import premiumBottle from "@/assets/premium-bottle.webp";
 
 export const Route = createFileRoute("/products")({
   head: () => ({
     meta: [
       { title: "Traced olive oils — every product, one passport | Veritrace" },
-      { name: "description", content: "Browse serialized olive oil products. Each unit carries a QR code linked to its blockchain-anchored digital passport." },
+      {
+        name: "description",
+        content:
+          "Browse serialized olive oil products. Each unit carries a QR code linked to its blockchain-anchored digital passport.",
+      },
     ],
   }),
   component: Products,
@@ -18,26 +22,92 @@ export const Route = createFileRoute("/products")({
 const FILTERS = ["All", "Extra virgin", "Organic", "AOP / IGP", "Virgin"] as const;
 
 const products = [
-  { code: "ZTN-EVOO-2026-0417", brand: "Domaine Zitouna", name: "Extra Virgin Olive Oil", tag: "Extra virgin", cats: ["Extra virgin", "Organic"], region: "Sfax", sn: "SN ZTN-0417" },
-  { code: "HEK-EVOO-2026-0032", brand: "Huilerie El Kebir", name: "Extra Virgin Olive Oil", tag: "Extra virgin", cats: ["Extra virgin"], region: "Sousse", sn: "SN HEK-0032" },
-  { code: "OGB-EVOO-2026-0118", brand: "Oasis Gabès Bio", name: "Organic Extra Virgin", tag: "Organic EVOO", cats: ["Organic", "Extra virgin"], region: "Gabès", sn: "SN OGB-0118" },
-  { code: "DZS-AOP-2026-0054", brand: "Domaine Zarzis", name: "AOP Zarzis Olive Oil", tag: "AOP / IGP", cats: ["AOP / IGP", "Extra virgin"], region: "Zarzis", sn: "SN DZS-0054" },
-  { code: "MNB-VGO-2026-0089", brand: "Moulin Nabeul", name: "Virgin Olive Oil", tag: "Virgin", cats: ["Virgin"], region: "Nabeul", sn: "SN MNB-0089" },
-  { code: "TRZ-ORG-2026-0063", brand: "Terroir Zaghouan", name: "Organic Olive Oil", tag: "Organic", cats: ["Organic"], region: "Zaghouan", sn: "SN TRZ-0063" },
+  {
+    code: "ZTN-EVOO-2026-0417",
+    brand: "Domaine Zitouna",
+    name: "Extra Virgin Olive Oil",
+    tag: "Extra virgin",
+    cats: ["Extra virgin", "Organic"],
+    region: "Sfax",
+    sn: "SN ZTN-0417",
+  },
+  {
+    code: "HEK-EVOO-2026-0032",
+    brand: "Huilerie El Kebir",
+    name: "Extra Virgin Olive Oil",
+    tag: "Extra virgin",
+    cats: ["Extra virgin"],
+    region: "Sousse",
+    sn: "SN HEK-0032",
+  },
+  {
+    code: "OGB-EVOO-2026-0118",
+    brand: "Oasis Gabès Bio",
+    name: "Organic Extra Virgin",
+    tag: "Organic EVOO",
+    cats: ["Organic", "Extra virgin"],
+    region: "Gabès",
+    sn: "SN OGB-0118",
+  },
+  {
+    code: "DZS-AOP-2026-0054",
+    brand: "Domaine Zarzis",
+    name: "AOP Zarzis Olive Oil",
+    tag: "AOP / IGP",
+    cats: ["AOP / IGP", "Extra virgin"],
+    region: "Zarzis",
+    sn: "SN DZS-0054",
+  },
+  {
+    code: "MNB-VGO-2026-0089",
+    brand: "Moulin Nabeul",
+    name: "Virgin Olive Oil",
+    tag: "Virgin",
+    cats: ["Virgin"],
+    region: "Nabeul",
+    sn: "SN MNB-0089",
+  },
+  {
+    code: "TRZ-ORG-2026-0063",
+    brand: "Terroir Zaghouan",
+    name: "Organic Olive Oil",
+    tag: "Organic",
+    cats: ["Organic"],
+    region: "Zaghouan",
+    sn: "SN TRZ-0063",
+  },
 ];
 
 function ProductCard({ p }: { p: (typeof products)[number] }) {
   return (
-    <Link to="/passport" className="group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-card transition-transform duration-300 hover:-translate-y-1">
+    <Link
+      to="/passport"
+      className="group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-card transition-transform duration-300 hover:-translate-y-1"
+    >
       <div className="relative bg-cream/70 px-5 pt-5">
         <div className="flex items-center justify-between">
-          <span className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium shadow-card">{p.tag}</span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground shadow-card"><ShieldCheck className="h-3.5 w-3.5 text-success" /> On-chain</span>
+          <span className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium shadow-card">
+            {p.tag}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground shadow-card">
+            <ShieldCheck className="h-3.5 w-3.5 text-success" /> On-chain
+          </span>
         </div>
         <div className="relative">
-          <img src={premiumBottle} alt={`${p.brand} — ${p.name}`} loading="lazy" className="mx-auto mt-2 h-52 w-auto drop-shadow-[0_16px_20px_oklch(0.3_0.06_70/25%)] transition-transform duration-500 group-hover:scale-[1.03]" />
+          <img
+            src={premiumBottle}
+            alt={`${p.brand} — ${p.name}`}
+            loading="lazy"
+            className="mx-auto mt-2 h-52 w-auto drop-shadow-[0_16px_20px_oklch(0.3_0.06_70/25%)] transition-transform duration-500 group-hover:scale-[1.03]"
+          />
           <div className="absolute bottom-2 right-[16%] rounded-xl bg-white p-1.5 text-ink shadow-card ring-1 ring-border transition-transform duration-300 group-hover:-translate-y-1">
-            <QRCodeSVG value={`https://veritrace.app/p/${p.code}`} size={56} level="M" bgColor="transparent" fgColor="currentColor" />
+            <QRCodeSVG
+              value={`https://veritrace.app/p/${p.code}`}
+              size={56}
+              level="M"
+              bgColor="transparent"
+              fgColor="currentColor"
+            />
           </div>
         </div>
       </div>
@@ -46,9 +116,13 @@ function ProductCard({ p }: { p: (typeof products)[number] }) {
         <div className="mt-1.5 flex items-center justify-between gap-3">
           <div>
             <p className="font-display text-xl leading-tight">{p.name}</p>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">{p.region} · {p.sn}</p>
+            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+              {p.region} · {p.sn}
+            </p>
           </div>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-surface text-muted-foreground transition-colors group-hover:border-gold group-hover:text-gold"><ArrowRight className="h-4 w-4" /></span>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-surface text-muted-foreground transition-colors group-hover:border-gold group-hover:text-gold">
+            <ArrowRight className="h-4 w-4" />
+          </span>
         </div>
       </div>
     </Link>
@@ -77,10 +151,15 @@ function Products() {
             <div className="max-w-2xl">
               <p className="eyebrow">Sector · Olive oil</p>
               <h1 className="mt-4 text-5xl font-medium leading-[1.05] tracking-[-0.03em] md:text-6xl">
-                Traced oils,<br />one <em className="text-gold-gradient font-normal">passport</em> each.
+                Traced oils,
+                <br />
+                one <em className="text-gold-gradient font-normal">passport</em> each.
               </h1>
             </div>
-            <p className="max-w-md text-muted-foreground">Every product below carries a serialised QR code. Open one to read its full verified story — from parcel to bottle.</p>
+            <p className="max-w-md text-muted-foreground">
+              Every product below carries a serialised QR code. Open one to read its full verified
+              story — from parcel to bottle.
+            </p>
           </div>
           <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap gap-2">
@@ -111,12 +190,16 @@ function Products() {
       <section className="mx-auto max-w-7xl px-6 pb-28 pt-10">
         <p className="text-sm text-muted-foreground">{visible.length} verified products</p>
         <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((p) => <ProductCard key={p.code} p={p} />)}
+          {visible.map((p) => (
+            <ProductCard key={p.code} p={p} />
+          ))}
         </div>
         {visible.length === 0 && (
           <div className="panel mt-6 flex flex-col items-center py-16 text-center">
             <p className="font-display text-2xl">No product matches</p>
-            <p className="mt-2 text-sm text-muted-foreground">Try another grade, brand or serial code.</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Try another grade, brand or serial code.
+            </p>
           </div>
         )}
       </section>
