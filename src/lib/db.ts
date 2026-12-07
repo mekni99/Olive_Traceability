@@ -15,7 +15,8 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 export const usingSupabase = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
-const LS_KEY = "veritrace-traceability-db";
+/* v2: OLEOTrace alignment (new tables + renamed/numeric fields). */
+const LS_KEY = "veritrace-traceability-db-v2";
 
 interface Store {
   list(table: TableName): Promise<Row[]>;

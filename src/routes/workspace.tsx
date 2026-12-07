@@ -4,11 +4,15 @@ import { Bell, ChevronsLeft, KeyRound, LogOut, Menu, Plus, Search, UserCog } fro
 import { Logo } from "@/components/site/SiteNav";
 import {
   CHAIN_STEPS,
+  UPSTREAM_STEPS,
+  HYGIENE_STEPS,
+  REFERENCE_STEPS,
   RECORD_STEPS,
   ANNEXE_STEPS,
   PUBLIC_LINKS,
   DashboardIcon,
   ROLES,
+  stepBadge,
   stepVisible,
   type StepSpec,
 } from "@/lib/traceability";
@@ -64,9 +68,9 @@ function NavGroup({
 }: {
   label: string;
   steps: StepSpec[];
-  collapsed?: boolean;
-  onNavigate?: () => void;
-  statusBySlug?: Map<string, AuditStatus>;
+  collapsed?: boolean | undefined;
+  onNavigate?: (() => void) | undefined;
+  statusBySlug?: Map<string, AuditStatus> | undefined;
 }) {
   const { role } = useRole();
   const path = useRouterState({ select: (r) => r.location.pathname });
@@ -124,12 +128,6 @@ function NavGroup({
   );
 }
 
-/* Compact badge for nav: "Step 03" → "03", "Annexe A" → "A", "Shared" → "•" */
-function stepBadge(step: string) {
-  const m = step.match(/(\d+|[A-D])\s*$/i);
-  return m ? m[1].toUpperCase() : "•";
-}
-
 function NavItems({
   collapsed = false,
   onNavigate,
@@ -168,6 +166,13 @@ function NavItems({
         </Link>
       </div>
       <NavGroup
+        label="Upstream — field to mill (OLEOTrace)"
+        steps={UPSTREAM_STEPS}
+        collapsed={collapsed}
+        onNavigate={onNavigate}
+        statusBySlug={statusBySlug}
+      />
+      <NavGroup
         label="Chain steps"
         steps={CHAIN_STEPS}
         collapsed={collapsed}
@@ -184,6 +189,20 @@ function NavItems({
       <NavGroup
         label="Records"
         steps={RECORD_STEPS}
+        collapsed={collapsed}
+        onNavigate={onNavigate}
+        statusBySlug={statusBySlug}
+      />
+      <NavGroup
+        label="Hygiene & registers (OLEOTrace)"
+        steps={HYGIENE_STEPS}
+        collapsed={collapsed}
+        onNavigate={onNavigate}
+        statusBySlug={statusBySlug}
+      />
+      <NavGroup
+        label="Reference data (OLEOTrace)"
+        steps={REFERENCE_STEPS}
         collapsed={collapsed}
         onNavigate={onNavigate}
         statusBySlug={statusBySlug}
@@ -300,9 +319,14 @@ function WorkspaceShell() {
     else navigate({ to: to as "/" });
   };
 
-  const visibleSteps = [...CHAIN_STEPS, ...ANNEXE_STEPS, ...RECORD_STEPS].filter((s) =>
-    stepVisible(s, role),
-  );
+  const visibleSteps = [
+    ...UPSTREAM_STEPS,
+    ...CHAIN_STEPS,
+    ...ANNEXE_STEPS,
+    ...RECORD_STEPS,
+    ...HYGIENE_STEPS,
+    ...REFERENCE_STEPS,
+  ].filter((s) => stepVisible(s, role));
 
   return (
     <div className="flex min-h-screen w-full bg-background">
@@ -387,6 +411,16 @@ function WorkspaceShell() {
               Dashboard
             </CommandItem>
           </CommandGroup>
+          <CommandGroup heading="Upstream (OLEOTrace)">
+            {visibleSteps
+              .filter((s) => s.group === "Upstream")
+              .map((s) => (
+                <CommandItem key={s.slug} onSelect={() => go("/workspace", s.slug)}>
+                  <s.icon className="h-4 w-4" />
+                  {s.step} · {s.title}
+                </CommandItem>
+              ))}
+          </CommandGroup>
           <CommandGroup heading="Chain">
             {visibleSteps
               .filter((s) => s.group === "Chain")
@@ -410,6 +444,26 @@ function WorkspaceShell() {
           <CommandGroup heading="Records">
             {visibleSteps
               .filter((s) => s.group === "Records")
+              .map((s) => (
+                <CommandItem key={s.slug} onSelect={() => go("/workspace", s.slug)}>
+                  <s.icon className="h-4 w-4" />
+                  {s.step} · {s.title}
+                </CommandItem>
+              ))}
+          </CommandGroup>
+          <CommandGroup heading="Hygiene & registers (OLEOTrace)">
+            {visibleSteps
+              .filter((s) => s.group === "Hygiene")
+              .map((s) => (
+                <CommandItem key={s.slug} onSelect={() => go("/workspace", s.slug)}>
+                  <s.icon className="h-4 w-4" />
+                  {s.step} · {s.title}
+                </CommandItem>
+              ))}
+          </CommandGroup>
+          <CommandGroup heading="Reference data (OLEOTrace)">
+            {visibleSteps
+              .filter((s) => s.group === "Reference")
               .map((s) => (
                 <CommandItem key={s.slug} onSelect={() => go("/workspace", s.slug)}>
                   <s.icon className="h-4 w-4" />

@@ -1,16 +1,32 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { Download, Edit3, Lock, Plus, Printer, QrCode, Search, Trash2 } from "lucide-react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  Download,
+  Edit3,
+  Lock,
+  OctagonX,
+  Plus,
+  Printer,
+  QrCode,
+  Search,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   getStep,
   stepVisible,
   fieldLabel,
+  fieldOf,
   statusTone,
+  type Check,
+  type Db,
   type Field,
   type Row,
   type StepSpec,
   type TableName,
+  type Values,
 } from "@/lib/traceability";
 import { listRows, useTable } from "@/lib/db";
 import { useRole } from "@/lib/role";
@@ -20,6 +36,7 @@ import { WashEditor } from "@/components/backoffice/WashEditor";
 import { hydrateWashState } from "@/lib/wash";
 import { hydrateState } from "@/lib/purge";
 import { FieldInput } from "@/components/backoffice/FieldInput";
+import { DownstreamTrace } from "@/components/backoffice/DownstreamTrace";
 import { printNode } from "@/lib/print-doc";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -51,6 +68,97 @@ export const Route = createFileRoute("/workspace/$section")({
 
 const isStatusCell = (key: string) =>
   /(status|verdict|decision|validation|integrity|state|cleanliness|check)/.test(key);
+
+/** Generated fields (composite codes, balances) — two passes so chained codes settle. */
+function applyDerived(spec: StepSpec, v: Values, db: Db): Values {
+  const out = { ...v };
+  for (let pass = 0; pass < 2; pass++)
+    for (const fl of spec.fields) {
+      if (!fl.compute) continue;
+      const r = fl.compute(out, db);
+      if (r !== "") out[fl.key] = r;
+    }
+  return out;
+}
+
+const fieldShown = (fl: Field, v: Values) =>
+  !fl.showWhen || fl.showWhen.in.includes(String(v[fl.showWhen.key] ?? ""));
+
+/** Loads the tables a form needs for computed codes and automatic controls. */
+function useDbSnapshot(tables: TableName[] | undefined, active: boolean) {
+  const [db, setDb] = useState<Db>({});
+  const key = (tables ?? []).join(",");
+  useEffect(() => {
+    if (!active || !key) return;
+    let alive = true;
+    const list = key.split(",") as TableName[];
+    Promise.all(list.map((t) => listRows(t).catch(() => [] as Row[]))).then((all) => {
+      if (alive) setDb(Object.fromEntries(list.map((t, i) => [t, all[i]])) as Db);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key, active]);
+  return db;
+}
+
+/** Strip above the custom A4 editors — OLEOTrace cross-links (ref fields added to the annex). */
+function AnnexLinkStrip({
+  spec,
+  values,
+  onChange,
+}: {
+  spec: StepSpec;
+  values: Values;
+  onChange: (key: string, v: string | boolean, row?: Row) => void;
+}) {
+  const links = spec.fields.filter((fl) => fl.mark === "new" && fl.type === "ref");
+  if (!links.length) return null;
+  return (
+    <div className="shrink-0 border-b border-border bg-surface-2/60 px-4 py-3">
+      <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <Sparkles className="h-3.5 w-3.5" /> OLEOTrace links — saved with this record
+      </p>
+      <div className="grid gap-3 md:grid-cols-2">
+        {links.map((fl) => (
+          <FieldInput
+            key={fl.key}
+            field={fl}
+            value={values[fl.key] ?? ""}
+            onChange={(v, row) => onChange(fl.key, v, row)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ChecksPanel({ checks }: { checks: Check[] }) {
+  if (!checks.length) return null;
+  return (
+    <div className="space-y-1.5 md:col-span-2">
+      {checks.map((c, i) => (
+        <p
+          key={i}
+          className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+            c.level === "error"
+              ? "border-red-300 bg-red-50 text-red-700"
+              : "border-amber-300 bg-amber-50 text-amber-800"
+          }`}
+        >
+          {c.level === "error" ? (
+            <OctagonX className="mt-px h-3.5 w-3.5 shrink-0" />
+          ) : (
+            <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
+          )}
+          <span>
+            <b>{c.level === "error" ? "Blocking control" : "Control"}:</b> {c.msg}
+          </span>
+        </p>
+      ))}
+    </div>
+  );
+}
 
 function RecordTable({
   spec,
@@ -170,11 +278,36 @@ function SectionPage() {
   const { role } = useRole();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Row | null>(null);
-  const [values, setValues] = useState<Record<string, string | boolean>>({});
+  const [values, setValues] = useState<Values>({});
   const [query, setQuery] = useState("");
   const { rows, add, edit, remove, loading } = useTable(spec.table);
-  const updateField = (key: string, v: string | boolean) => {
-    setValues((s) => ({ ...s, [key]: v }));
+  const neededTables = useMemo(
+    () => [
+      ...new Set(
+        [...(spec.needs ?? []), ...spec.fields.map((fl) => fl.refTable).filter(Boolean)].filter(
+          Boolean,
+        ) as TableName[],
+      ),
+    ],
+    [spec],
+  );
+  const db = useDbSnapshot(neededTables, open || editing !== null);
+  const checks = useMemo(
+    () => (spec.checks ? spec.checks(values, { db, editing }) : []),
+    [spec, values, db, editing],
+  );
+  const blocking = checks.some((c) => c.level === "error");
+
+  const updateField = (key: string, v: string | boolean, refRow?: Row) => {
+    setValues((prev) => {
+      const next: Values = { ...prev, [key]: v };
+      const fl = fieldOf(spec, key);
+      if (refRow && fl?.fill)
+        for (const [target, source] of Object.entries(fl.fill))
+          if (refRow[source] != null && refRow[source] !== "")
+            next[target] = String(refRow[source]);
+      return applyDerived(spec, next, db);
+    });
   };
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -200,11 +333,19 @@ function SectionPage() {
   if (spec.slug === "traceability") return <TraceabilityView spec={spec} />;
 
   const seal = async () => {
+    const run = spec.checks
+      ? spec.checks(values, { db, editing }).filter((c) => c.level === "error")
+      : [];
+    if (run.length) {
+      toast.error("Automatic control failed", { description: run[0]!.msg });
+      return;
+    }
+    const payload = applyDerived(spec, values, db);
     if (editing) {
-      await edit(editing, { ...editing, ...values });
+      await edit(editing, { ...editing, ...payload });
       toast.success("Record updated", { description: `Updated in ${spec.table}.` });
     } else {
-      await add(values);
+      await add(payload);
       toast.success("Record saved", { description: `Saved to ${spec.table}.` });
     }
     setValues({});
@@ -235,11 +376,19 @@ function SectionPage() {
   };
 
   const savePurge = async (vals: Record<string, string | boolean>) => {
+    const run = spec.checks
+      ? spec.checks({ ...vals, ...values }, { db, editing }).filter((c) => c.level === "error")
+      : [];
+    if (run.length) {
+      toast.error("Automatic control failed", { description: run[0]!.msg });
+      return;
+    }
+    const payload = { ...vals, ...values, ...applyDerived(spec, values, db) };
     if (editing) {
-      await edit(editing, { ...editing, ...vals });
+      await edit(editing, { ...editing, ...payload });
       toast.success("Record updated", { description: `Updated in ${spec.table}.` });
     } else {
-      await add(vals);
+      await add(payload);
       toast.success("Record saved", { description: `Saved to ${spec.table}.` });
     }
     setValues({});
@@ -339,11 +488,16 @@ function SectionPage() {
               </SheetTitle>
               <SheetDescription>{spec.description}</SheetDescription>
             </SheetHeader>
-            <PurgeEditor
-              initial={hydrateState(editing ?? {})}
-              onSave={(vals) => void savePurge(vals)}
-              editing={Boolean(editing)}
-            />
+            <div className="flex h-full flex-col">
+              <AnnexLinkStrip spec={spec} values={values} onChange={updateField} />
+              <div className="min-h-0 flex-1">
+                <PurgeEditor
+                  initial={hydrateState(editing ?? {})}
+                  onSave={(vals) => void savePurge(vals)}
+                  editing={Boolean(editing)}
+                />
+              </div>
+            </div>
           </SheetContent>
         ) : spec.slug === "tank-wash" ? (
           <SheetContent side="right" className="w-full gap-0 overflow-hidden p-0 sm:max-w-full">
@@ -353,11 +507,16 @@ function SectionPage() {
               </SheetTitle>
               <SheetDescription>{spec.description}</SheetDescription>
             </SheetHeader>
-            <WashEditor
-              initial={hydrateWashState(editing ?? {})}
-              onSave={(vals) => void savePurge(vals)}
-              editing={Boolean(editing)}
-            />
+            <div className="flex h-full flex-col">
+              <AnnexLinkStrip spec={spec} values={values} onChange={updateField} />
+              <div className="min-h-0 flex-1">
+                <WashEditor
+                  initial={hydrateWashState(editing ?? {})}
+                  onSave={(vals) => void savePurge(vals)}
+                  editing={Boolean(editing)}
+                />
+              </div>
+            </div>
           </SheetContent>
         ) : (
           <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
@@ -374,15 +533,27 @@ function SectionPage() {
                 seal();
               }}
             >
-              {spec.fields.map((field) => (
-                <FieldInput
-                  key={field.key}
-                  field={field}
-                  value={values[field.key] ?? ""}
-                  onChange={(v) => updateField(field.key, v)}
-                />
-              ))}
-              <Button type="submit" className="h-11 w-full rounded-xl md:col-span-2">
+              {spec.fields
+                .filter((fl) => fieldShown(fl, values))
+                .map((field, i, arr) => (
+                  <Fragment key={field.key}>
+                    {field.section && field.section !== arr[i - 1]?.section && (
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground md:col-span-2 md:mt-2 md:border-t md:border-border md:pt-4">
+                        {field.section}
+                      </p>
+                    )}
+                    <FieldInput
+                      field={field}
+                      value={values[field.key] ?? ""}
+                      onChange={(v, row) => updateField(field.key, v, row)}
+                    />
+                  </Fragment>
+                ))}
+              <ChecksPanel checks={checks} />
+              <Button
+                type="submit"
+                className={`h-11 w-full rounded-xl md:col-span-2 ${blocking ? "opacity-60" : ""}`}
+              >
                 {editing ? "Save changes" : "Save record"}
               </Button>
             </form>
@@ -405,11 +576,31 @@ function buildTrace(query: string, get: (t: TableName) => Promise<Row[]>) {
     get("bulk_loadings"),
     get("mill_stocks"),
     get("trituration_logs"),
+    get("trituration_inputs"),
     get("olive_receptions"),
+    get("transport_lots"),
+    get("harvest_lots"),
+    get("plots"),
+    get("producers"),
     get("export_shipments"),
     get("coi_certificates"),
   ]).then(
-    ([packaging, blending, receptions, loadings, stocks, milling, olives, exports_, cois]) => {
+    ([
+      packaging,
+      blending,
+      receptions,
+      loadings,
+      stocks,
+      milling,
+      tritInputs,
+      olives,
+      transportLots,
+      harvests,
+      plots,
+      producers,
+      exports_,
+      cois,
+    ]) => {
       const q = query.trim().toLowerCase();
 
       let pack = packaging.find((r) => String(r.finished_lot).toLowerCase() === q);
@@ -435,6 +626,18 @@ function buildTrace(query: string, get: (t: TableName) => Promise<Row[]>) {
       const shipment = exports_.find((r) => r.finished_lot === pack?.finished_lot);
       const coi = cois.find((r) => r.finished_lot === pack?.finished_lot);
       const tankMoves = stocks.filter((r) => r.bio_lot === olive?.bio_lot);
+      const tritLot = milling.find((r) => r.bio_lot === olive?.bio_lot)?.trituration_lot;
+      const tritInputsRows = tritInputs.filter((r) => r.trituration_lot === tritLot);
+      const olivePlot = olive ? plots.find((p) => p.plot_ref === olive.plot_ref) : undefined;
+      const oliveProducer = olivePlot
+        ? producers.find((p) => p.producer_code === olivePlot.producer_ref)
+        : undefined;
+      const harvest = olive ? harvests.find((h) => h.plot_ref === olive.plot_ref) : undefined;
+      const supplyLots = tritInputsRows.length
+        ? transportLots.filter((t) =>
+            tritInputsRows.some((i) => i.transport_lot === t.transport_lot),
+          )
+        : transportLots.filter((t) => t.plot_ref === olive?.plot_ref);
 
       const rows: TraceRow[] = [];
       if (pack)
@@ -482,15 +685,23 @@ function buildTrace(query: string, get: (t: TableName) => Promise<Row[]>) {
           step: "6 · Milling",
           checkpoint: `${mill.bio_lot} : ${mill.bio_pass_mode}, BIO extraction, purge oil downgraded to CONV-04, post-milling analysis`,
           doc: `Step 04, ${mill.cleaning_sheet} (Annexe A), LAB-HUI-2026-031`,
-          qty: `${mill.olives_qty} kg olives → ${mill.oil_extracted} kg oil (${mill.yield_pct} %)`,
+          qty: `${mill.olives_total_kg ?? mill.olives_qty} kg olives → ${mill.oil_bio_kg ?? mill.oil_extracted} kg oil (${mill.yield_pct} %)`,
+          result: "Compliant",
+        });
+      if (tritLot || tritInputsRows.length)
+        rows.push({
+          step: "5b · Trituration inputs",
+          checkpoint: `Trituration lot ${tritLot ?? "—"} : ${tritInputsRows.length} input lot(s) — ${supplyLots.map((t) => t.transport_lot).join(", ") || "—"}`,
+          doc: "Steps 04.1–04.3, OLEOTrace",
+          qty: `${tritInputsRows.reduce((s, i) => s + Number(i.qty_kg || 0), 0)} kg in`,
           result: "Compliant",
         });
       if (olive)
         rows.push({
-          step: "7 · Plot",
-          checkpoint: `Plot ${olive.plot_no}, farmer ${olive.farmer_name}, cert. ${olive.bio_cert_no}`,
-          doc: "Step 03",
-          qty: `${olive.net_olives_kg} kg received`,
+          step: "7 · Plot & harvest",
+          checkpoint: `Plot ${olive.plot_ref ?? olive.plot_no}, producer ${oliveProducer?.legal_name ?? olive.producer_ref ?? olive.farmer_name}, cert. ${olive.bio_cert_no ?? oliveProducer?.cert_no ?? "—"}`,
+          doc: `Steps 03/0.1–0.3${harvest ? `, harvest lot ${harvest.harvest_lot}` : ""}${olivePlot ? `, zone ${oliveProducer?.zone_code ?? "—"}` : ""}`,
+          qty: `${olive.net_olives_kg ?? olive.olives_total_kg ?? "—"} kg received`,
           result: "Compliant",
         });
       if (olive && pack)
@@ -531,6 +742,8 @@ function TraceabilityView({ spec }: { spec: StepSpec }) {
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{spec.description}</p>
         </div>
       </div>
+
+      <DownstreamTrace />
 
       <form
         className="flex gap-2"

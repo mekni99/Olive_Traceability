@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { Role } from "@/lib/traceability";
+import { ROLES, type Role } from "@/lib/traceability";
 
 const ROLE_KEY = "veritrace-role";
 
@@ -12,13 +12,8 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<Role>("admin");
   useEffect(() => {
     const saved = window.localStorage.getItem(ROLE_KEY);
-    if (
-      saved === "huilerie" ||
-      saved === "exploitation" ||
-      saved === "production" ||
-      saved === "logistique"
-    )
-      setRoleState(saved);
+    const known = ROLES.find((r) => r.id === saved);
+    if (known) setRoleState(known.id);
   }, []);
   const setRole = (r: Role) => {
     setRoleState(r);
